@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html class="h-100" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:replace="~{fragments/head :: header}" />
+    <title>Listado de Competiciones</title>
+</head>
+
+<body class="d-flex flex-column h-100">
+    <header th:replace="~{fragments/nav.html :: nav}"></header>
+
+    <main class="flex-shrink-0">
+        <div class="container mt-3">
+            <div th:if="${success}" class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+                <i class="bi bi-check-circle-fill me-2"></i><span th:text="${success}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+            <div th:if="${error}" class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${error}"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        </div>
+
+        <div class="container mb-5 mt-4">
+            
+            <div class="row align-items-center mb-4">
+                <div class="col-md-8">
+                    <h1 class="display-5 fw-bold" style="color: var(--brand-blue);">Competiciones Activas</h1>
+                    <p class="text-muted">Explora los torneos y ligas disponibles actualmente.</p>
+                </div>
+                <div class="col-md-5 text-end">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white border-end-0"><i class="bi bi-search"></i></span>
+                        <input type="text" id="searchCompeticiones" class="form-control border-start-0" placeholder="Buscar competiciones por nombre...">
+                    </div>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <span class="badge badge-custom" style="background-color: var(--brand-blue); color: white;" th:text="${competiciones.size() + ' competiciones encontradas'}">0 competiciones</span>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <!-- Competiciones en tarjetas -->
+            <div class="row">
+                <div class="col-12">
+                    <th:block th:if="${!competiciones.isEmpty()}">
+                        <div th:each="c : ${competiciones}" class="competicion-card hover-lift">
+                            <!-- Imagen/Icono -->
+                            <div class="competicion-image">
+                                <i class="bi bi-trophy-fill"></i>
+                            </div>
+
+                            <!-- Contenido -->
+                            <div class="competicion-content">
+                                <!-- Encabezado -->
+                                <div class="competicion-header">
+                                    <h2 class="competicion-title" th:text="${c.nombre}">Nombre de Competición</h2>
+                                </div>
+
+                                <!-- Información -->
+                                <div class="competicion-info">
+                                    <!-- Tipo/Modalidad -->
+                                    <div class="info-item">
+                                        <i class="bi bi-bookmark-fill"></i>
+                                        <div class="info-item-content">
+                                            <span class="info-label">Modalidad</span>
+                                            <span class="info-value" th:text="${c.tipo}"></span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Capacidad -->
+                                    <div class="info-item">
+                                        <i class="bi bi-people-fill"></i>
+                                        <div class="info-item-content">
+                                            <span class="info-label">Capacidad Máxima</span>
+                                            <span class="info-value" th:text="${c.capacidad + ' equipos'}">0 equipos</span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Estado -->
+                                    <div class="info-item">
+                                        <div class="info-item-content">
+                                            <span class="info-label">Estado</span>
+                                            <th:block th:switch="${c.estado}">
+                                                <span th:case="'INSCRIPCION'" class="info-value">Inscripción</span>
+                                                <span th:case="'EN_CURSO'" class="badge text-bg-success">En curso</span>
+                                                <span th:case="'FINALIZADA'" class="info-value">Finalizada</span>
+                                                <span th:case="*" class="info-value" th:text="${c.estado}"></span>
+                                            </th:block>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Botones de acción -->
+                                <div class="competicion-footer d-flex justify-content-start gap-2 align-items-center mt-3">
+                                    
+                                    <a th:href="@{/competicion/{id}(id=${c.id})}" class="btn btn-outline-secondary btn-sm" style="text-decoration:none; display:inline-flex; align-items:center; padding: 0.5rem 1rem; border-radius: 6px;">
+                                        <i class="bi bi-eye me-2"></i>Ver Detalles
+                                    </a>
+
+                                    <form th:if="${session.u != null and session.u.equipo != null and session.u.equipo.capitan != null and session.u.id == session.u.equipo.capitan.id} and ${#lists.size(c.equipos)} != ${c.capacidad}" 
+                                          th:action="@{/competicion/solicitar}" method="post" class="m-0">
+                                        <input type="hidden" name="idCompeticion" th:value="${c.id}">
+                                        <button type="submit" class="btn-brand-blue" style="border: none; cursor: pointer; display: inline-flex; align-items: center; padding: 0.5rem 1rem; border-radius: 6px;">
+                                            <i class="bi bi-box-arrow-in-right me-2"></i>Inscribir Equipo
+                                        </button>
+                                    </form>
+
+                                </div>
+                            </div>
+                        </div>
+                    </th:block>
+
+                    <!-- Estado vacío -->
+                    <th:block th:if="${competiciones.isEmpty()}">
+                        <div class="empty-state">
+                            <i class="bi bi-inbox"></i>
+                            <h4>No hay competiciones disponibles</h4>
+                            <p class="text-muted mb-0">No hay competiciones registradas en el sistema en este momento.</p>
+                        </div>
+                    </th:block>
+                </div>
+            </div>
+
+            <div class="mt-5 p-4 bg-light rounded-3 border" style="border-color: var(--brand-blue) !important; border-width: 2px;">
+                <h5 class="fw-bold" style="color: var(--brand-blue);"><i class="bi bi-lightbulb me-2"></i>¿Quieres crear una competición?</h5>
+                <p class="mb-0 text-muted">Si eres administrador, puedes gestionar nuevas ligas desde el <a href="/paneladmin" style="color: var(--brand-red); text-decoration: none; font-weight: 600;">panel de control</a>.</p>
+            </div>
+
+        </div>
+    </main>
+
+    <th:block th:replace="~{fragments/footer.html :: footer}" />
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.getElementById('searchCompeticiones');
+            const competicionCards = document.querySelectorAll('.competicion-card');
+            const badgeCount = document.querySelector('.badge-custom');
+            
+            searchInput.addEventListener('input', function() {
+                const searchTerm = this.value.toLowerCase().trim();
+                let visibleCount = 0;
+                
+                competicionCards.forEach(card => {
+                    const competicionTitle = card.querySelector('.competicion-title').textContent.toLowerCase();
+                    const isVisible = competicionTitle.includes(searchTerm);
+                    
+                    card.style.display = isVisible ? 'flex' : 'none';
+                    if (isVisible) visibleCount++;
+                });
+                
+                // Actualizar el contador de competiciones
+                badgeCount.textContent = visibleCount + ' competición' + (visibleCount !== 1 ? 'es' : '') + ' encontrada' + (visibleCount !== 1 ? 's' : '');
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html class="h-100" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:replace="~{fragments/head :: header}" />
+    <title>Panel Admin</title>
+</head>
+
+<body class="d-flex flex-column h-100 bg-light">
+    <header th:replace="~{fragments/nav.html :: nav}"></header>
+
+    <main class="flex-shrink-0">
+        <br>
+        <div class="container mb-5">
+            <div class="row align-items-end mb-4">
+                <div class="col-md-7">
+                    <h1 class="display-5 fw-bold mb-2" style="color: var(--brand-blue);">Panel de Administración</h1>
+                    <p class="text-muted mb-0">Gestión centralizada de competiciones, jugadores y equipos.</p>
+                </div>
+                <div class="col-md-5">
+                    <div class="d-flex gap-2 flex-column flex-sm-row">
+                        <input id="global-search" type="text" class="form-control admin-search-input"
+                            placeholder="Buscar ligas, equipos o jugadores...">
+                        <button id="btn-create-comp" type="button" class="btn btn-brand-blue px-4 admin-search-button"
+                            data-bs-toggle="modal" data-bs-target="#createCompetitionModal">Crear Competición</button>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${error}" class="alert alert-danger" role="alert">
+                <span th:text="${error}"></span>
+            </div>
+
+            <div th:if="${success}" class="alert alert-success" role="alert">
+                <span th:text="${success}"></span>
+            </div>
+
+                            <section th:each="competition : ${competiciones}" class="card shadow-sm hover-lift">
+                    <div class="card-header admin-card-header d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-2">
+                        <div>
+                            <h3 class="h5 admin-card-title mb-1" th:text="${competition.nombre}">Competición</h3>
+                            <span class="admin-card-subtitle" th:text="${competition.tipo}">Tipo</span>
+                        </div>
+                        <div class="text-muted small"><strong>Estado:</strong> <span th:text="${competition.estado}">EN_CURSO</span></div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive matches-table-container">
+                            <table class="table table-bordered table-hover mb-0 align-middle">
+                                <thead class="admin-table-header">
+                                    <tr>
+                                        <th>Partido</th>
+                                        <th>Estado</th>
+                                        <th>Fecha</th>
+                                        <th>Ubicación</th>
+                                        <th>Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:if="${#lists.isEmpty(competition.partidos.?[estado != null and estado.name() == 'PENDIENTE'])}">
+                                        <td colspan="4" class="text-muted">No hay partidos pendientes en esta competición.</td>
+                                    </tr>
+                                    <tr th:each="partido : ${competition.partidos}" th:if="${partido.estado != null and partido.estado.name() != 'FINALIZADO'}">
+                                        <td th:text="${partido.local.nombre + ' - ' + partido.visitante.nombre}" style="font-weight: bold;" class="text-decoration-none fw-semibold">Real Madrid vs FC Barcelona</td>
+                                        <td>
+                                            <span th:if="${partido.estado.name() == 'EN_CURSO'}" class="badge text-bg-success text-center" th:text="${partido.estado}"></span>
+                                            <span th:if="${partido.estado.name() == 'PENDIENTE'}" class="badge text-bg-secondary text-center" th:text="${partido.estado}"></span>
+
+                                        </td> 
+                                        <td th:text="${#temporals.format(partido.fecha, 'dd/MM/yyyy')}">01/01/2026</td>
+                                        <td th:text="${partido.ubicacion}">Estadio</td>
+                                        <td>
+                                            <button type="button" class="btn btn-sm btn-outline-primary edit-partido-btn"
+                                                data-bs-toggle="modal" data-bs-target="#editPartidoModal"
+                                                th:data-partido-id="${partido.id}"
+                                                th:data-fecha="${#temporals.format(partido.fecha, 'yyyy-MM-dd')}"
+                                                th:data-ubicacion="${partido.ubicacion}">
+                                                Editar
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+            <hr class="my-4">
+
+            <div class="mt-4 d-grid gap-4">
+                <section class="card shadow-sm hover-lift">
+                    <div class="card-header admin-card-header">
+                        <h3 class="h5 admin-card-title">Competiciones Activas</h3>
+                        <span class="admin-card-subtitle">Estado y operaciones</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover mb-0 align-middle">
+                                <thead class="admin-table-header">
+                                    <tr>
+                                        <th>Nombre</th>
+                                        <th>Tipo</th>
+                                        <th>Equipos</th>
+                                        <th>Estado</th>
+                                        <th>Solicitudes</th>
+                                        <th>Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="competitions-body">
+                                    <tr th:if="${#lists.isEmpty(competiciones)}">
+                                        <td colspan="5" class="text-muted">No hay competiciones para mostrar.</td>
+                                    </tr>
+                                    <tr th:each="competition : ${competiciones}" class="admin-search-row">
+                                        <td>
+                                            <a th:href="@{/competicion/{id}(id=${competition.id})}" class="text-decoration-none fw-semibold" th:text="${competition.nombre}">Nombre</a>
+                                        </td>
+                                        <td th:text="${competition.tipo}">Tipo</td>
+                                        <td th:text="|${#lists.size(competition.equipos)}/${competition.capacidad}|">0/0</td>
+                                        <td>
+                                            <span th:if="${competition.estado.name() == 'FINALIZADA'}" class="badge text-bg-secondary">FINALIZADA</span>
+                                            <span th:if="${#lists.size(competition.equipos)} == ${competition.capacidad} and ${#lists.isEmpty(competition.partidos)} and ${competition.estado.name() == 'INSCRIPCION'}" class=" badge text-bg-danger">INSCRIPCIÓN CERRADA</span>
+                                            <span th:if="${#lists.isEmpty(competition.partidos)} and ${#lists.size(competition.equipos)} != ${competition.capacidad} and ${competition.estado.name() == 'INSCRIPCION'}" class="badge text-bg-primary">INSCRIPCIÓN</span>
+                                            <span th:if="${competition.estado.name() == 'EN_CURSO'}" class="badge text-bg-success">EN CURSO</span>
+                                        </td>
+                                        <td>
+                                            <div th:if="${competition.equiposSolicitantes == null or #lists.isEmpty(competition.equiposSolicitantes)}" class="text-muted small">
+                                                Ninguna
+                                            </div>
+                                            <div th:each="equipo : ${competition.equiposSolicitantes}" class="d-flex align-items-center justify-content-between p-1 border rounded bg-light" style="font-size: 0.95rem; min-width: 160px;">
+                                                <a th:href="@{/equipo/{id}(id=${equipo.id})}" class="text-truncate fw-semibold me-2 text-decoration-underline link-primary" th:text="${equipo.nombre}" style="max-width: 90px;" title="Ver equipo"></a>
+                                                <div class="d-flex gap-2">
+                                                    <form th:action="@{/competicion/aceptar}" method="post" class="m-0">
+                                                        <input type="hidden" name="idCompeticion" th:value="${competition.id}">
+                                                        <input type="hidden" name="idEquipo" th:value="${equipo.id}">
+                                                        <button type="submit" class="btn btn-sm btn-outline-success border-2 px-2 py-0 d-flex align-items-center" title="Aceptar equipo" style="font-size:1.1rem;">
+                                                            <i class="bi bi-check-lg"></i>
+                                                        </button>
+                                                    </form>
+                                                    <form th:action="@{/competicion/rechazar}" method="post" class="m-0">
+                                                        <input type="hidden" name="idCompeticion" th:value="${competition.id}">
+                                                        <input type="hidden" name="idEquipo" th:value="${equipo.id}">
+                                                        <button type="submit" class="btn btn-sm btn-outline-danger border-2 px-2 py-0 d-flex align-items-center" title="Rechazar solicitud" style="font-size:1.1rem;">
+                                                            <i class="bi bi-x-lg"></i>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex gap-2 text-end">
+                                                <form th:if="${#lists.size(competition.equipos)} == ${competition.capacidad} and ${#lists.isEmpty(competition.partidos)}"
+                                                    th:action="@{/competicion/generar-calendario}" method="post" class="m-0">
+                                                    <input type="hidden" name="idCompeticion" th:value="${competition.id}">
+                                                    <button type="submit" class="btn btn-sm btn-outline-primary" title="Generar Calendario">
+                                                        Generar Calendario
+                                                    </button>
+                                                </form>
+                                                <button type="button" class="btn btn-sm btn-outline-danger open-action-modal"
+                                                    data-action-url=""
+                                                    th:attr="data-action-url=@{/admin/eliminar-competicion/{id}(id=${competition.id})}"
+                                                    data-action-title="Eliminar competición"
+                                                    data-item-label="competición"
+                                                    th:attrappend="data-item-name=${competition.nombre}">
+                                                    Eliminar
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card shadow-sm hover-lift">
+                    <div class="card-header admin-card-header">
+                        <h3 class="h5 admin-card-title">Jugadores</h3>
+                        <span class="admin-card-subtitle">Control de actividad</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover mb-0 align-middle">
+                                <thead class="admin-table-header">
+                                    <tr>
+                                        <th>Nombre</th>
+                                        <th>Usuario</th>
+                                        <th>Roles</th>
+                                        <th>Estado</th>
+                                        <th>Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="players-body">
+                                    <tr th:if="${#lists.isEmpty(jugadores)}">
+                                        <td colspan="5" class="text-muted">No hay usuarios para mostrar.</td>
+                                    </tr>
+                                    <tr th:each="player : ${jugadores}" class="admin-search-row">
+                                        <td>
+                                            <a th:href="@{/user/{id}(id=${player.id})}" class="text-decoration-none fw-semibold"
+                                                th:text="${#strings.isEmpty(player.firstName) and #strings.isEmpty(player.lastName) ? player.username : player.firstName + ' ' + player.lastName}">Jugador</a>
+                                        </td>
+                                        <td>
+                                            <a th:href="@{/user/{id}(id=${player.id})}" class="text-decoration-none" th:text="${player.username}">usuario</a>
+                                        </td>
+                                        <td th:text="${player.roles}">USER</td>
+                                        <td>
+                                            <span th:if="${player.enabled}" class="badge text-bg-success">Activo</span>
+                                            <span th:unless="${player.enabled}" class="badge text-bg-secondary">Deshabilitado</span>
+                                        </td>
+                                        <td>
+                                            <button th:if="${u != null and u.id != player.id}" type="button" class="btn btn-sm open-action-modal"
+                                                th:classappend="${player.enabled} ? ' btn-outline-danger' : ' btn-outline-success'"
+                                                th:attr="data-action-url=@{/admin/toggle-user/{id}(id=${player.id})},data-action-title=${player.enabled} ? 'Deshabilitar usuario' : 'Reactivar usuario',data-item-name=${player.username}"
+                                                data-item-label="usuario">
+                                                <span th:text="${player.enabled} ? 'Deshabilitar' : 'Reactivar'">Deshabilitar</span>
+                                            </button>
+                                            <span th:if="${u != null and u.id == player.id}" class="text-muted small">Sesión actual</span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card shadow-sm hover-lift">
+                    <div class="card-header admin-card-header">
+                        <h3 class="h5 admin-card-title">Equipos</h3>
+                        <span class="admin-card-subtitle">Sanciones y seguimiento</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover mb-0 align-middle">
+                                <thead class="admin-table-header">
+                                    <tr>
+                                        <th>Nombre</th>
+                                        <th>Capitán</th>
+                                        <th>Estado</th>
+                                        <th>Acción</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="teams-body">
+                                    <tr th:if="${#lists.isEmpty(equipos)}">
+                                        <td colspan="4" class="text-muted">No hay equipos para mostrar.</td>
+                                    </tr>
+                                    <tr th:each="team : ${equipos}" class="admin-search-row">
+                                        <td>
+                                            <a th:href="@{/equipo/{id}(id=${team.id})}" class="text-decoration-none fw-semibold" th:text="${team.nombre}">Equipo</a>
+                                        </td>
+                                        <td>
+                                            <a th:if="${team.capitan != null}" th:href="@{/user/{id}(id=${team.capitan.id})}" class="text-decoration-none" th:text="${team.capitan.username}">capitan</a>
+                                            <span th:unless="${team.capitan != null}">-</span>
+                                        </td>
+                                        <td>
+                                            <span th:if="${team.capitan != null}" class="badge text-bg-success">Registrado</span>
+                                            <span th:unless="${team.capitan != null}" class="badge text-bg-warning">Sin capitán</span>
+                                        </td>
+                                        <td class="d-flex gap-2 flex-wrap">
+                                            <button type="button" class="btn btn-sm btn-outline-danger open-action-modal"
+                                                data-action-url=""
+                                                th:attr="data-action-url=@{/admin/eliminar-equipo/{id}(id=${team.id})}"
+                                                data-action-title="Eliminar equipo"
+                                                data-item-label="equipo"
+                                                th:attrappend="data-item-name=${team.nombre}">
+                                                Eliminar
+                                            </button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <div class="modal fade" id="editPartidoModal" tabindex="-1" aria-labelledby="editPartidoModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editPartidoModalLabel">Editar Partido</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="editPartidoForm" th:action="@{/partido/editar}" method="post">
+                    <div class="modal-body">
+                        <input type="hidden" id="partidoIdInput" name="idPartido">
+                        
+                        <div class="mb-3">
+                            <label for="fechaPartido" class="form-label">Fecha del Partido</label>
+                            <input id="fechaPartido" name="fecha" type="date" class="form-control" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="ubicacionPartido" class="form-label">Ubicación</label>
+                            <input id="ubicacionPartido" name="ubicacion" type="text" class="form-control" maxlength="225" required>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-brand-blue">Guardar Cambios</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="createCompetitionModal" tabindex="-1" aria-labelledby="createCompetitionModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="createCompetitionModalLabel">Crear Competición</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form th:action="@{/admin/crear-competicion}" method="post">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label for="competition-name" class="form-label">Nombre</label>
+                            <input id="competition-name" name="nombre" type="text" class="form-control" minlength="3" maxlength="100" required>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="competition-type" class="form-label">Tipo</label>
+                            <select id="competition-type" name="tipo" class="form-select" required>
+                                <option value="LIGA">Liga (Round Robin)</option>
+                                <option value="TORNEO">Torneo (Árbol)</option>
+                                <option value="ROUND_ROBIN_ARBOL">Liga + Playoff (Round Robin + Árbol)</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="competition-size" class="form-label">Tamaño (equipos)</label>
+                            <input id="competition-size" name="capacidad" type="number" min="2" max="128" class="form-control" required>
+                            <div class="form-text">Selecciona un valor entre 2 y 128.</div>
+                        </div>
+                        <div class="mb-3" id="group-config-fields" style="display:none;">
+                            <label for="equiposPorGrupo" class="form-label">Equipos por grupo</label>
+                            <input id="equiposPorGrupo" name="equiposPorGrupo" type="number" min="2" max="128" class="form-control">
+                            <label for="equiposClasificanArbol" class="form-label mt-2">Equipos que pasan al árbol</label>
+                            <input id="equiposClasificanArbol" name="equiposClasificanArbol" type="number" min="1" max="128" class="form-control">
+                            <div class="form-text">Solo necesario para Round Robin + Árbol.</div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-brand-blue">Crear Competición</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="actionReasonModal" tabindex="-1" aria-labelledby="actionReasonModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="actionReasonModalLabel">Acción de moderación</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="actionReasonForm" method="post" th:action="@{/paneladmin}">
+                    <div class="modal-body">
+                        <p class="mb-3" id="actionReasonDescription">Indica el motivo de la acción.</p>
+                        <div class="mb-0">
+                            <label for="action-reason" class="form-label">Motivo</label>
+                            <textarea id="action-reason" name="reason" class="form-control" rows="3" minlength="3" maxlength="300" required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary" id="actionReasonSubmit">Confirmar</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <th:block th:replace="~{fragments/footer.html :: footer}" />
+
+    <script>
+        (() => {
+            const searchInput = document.getElementById('global-search');
+            const allRows = Array.from(document.querySelectorAll('.admin-search-row'));
+            const actionButtons = Array.from(document.querySelectorAll('.open-action-modal'));
+
+            const actionModalElement = document.getElementById('actionReasonModal');
+            const actionForm = document.getElementById('actionReasonForm');
+            const actionTitle = document.getElementById('actionReasonModalLabel');
+            const actionDescription = document.getElementById('actionReasonDescription');
+            const actionReason = document.getElementById('action-reason');
+            const actionSubmit = document.getElementById('actionReasonSubmit');
+
+            // Mostrar campos extra solo si corresponde
+            const typeSelect = document.getElementById('competition-type');
+            const groupFields = document.getElementById('group-config-fields');
+            if (typeSelect && groupFields) {
+                typeSelect.addEventListener('change', function() {
+                    if (this.value === 'ROUND_ROBIN_ARBOL') {
+                        groupFields.style.display = '';
+                        groupFields.querySelectorAll('input').forEach(i => i.required = true);
+                    } else {
+                        groupFields.style.display = 'none';
+                        groupFields.querySelectorAll('input').forEach(i => i.required = false);
+                    }
+                });
+            }
+
+            // ...existing code...
+            const actionModal = new bootstrap.Modal(actionModalElement);
+
+            const applySearchFilter = () => {
+                const query = searchInput.value.trim().toLowerCase();
+                allRows.forEach((row) => {
+                    const matches = row.textContent.toLowerCase().includes(query);
+                    row.style.display = matches ? '' : 'none';
+                });
+            };
+
+            actionButtons.forEach((button) => {
+                button.addEventListener('click', () => {
+                    const actionUrl = button.dataset.actionUrl;
+                    const modalTitle = button.dataset.actionTitle || 'Acción';
+                    const itemLabel = button.dataset.itemLabel || 'elemento';
+                    const itemName = button.dataset.itemName || '';
+
+                    actionForm.action = actionUrl;
+                    actionTitle.textContent = modalTitle;
+                    actionDescription.textContent = `Indica el motivo para esta acción:`;
+                    actionReason.value = '';
+                    actionSubmit.textContent = modalTitle;
+
+                    actionModal.show();
+                });
+            });
+
+            searchInput.addEventListener('input', applySearchFilter);
+
+            // Manejo del modal de editar partido
+            const editPartidoBtns = Array.from(document.querySelectorAll('.edit-partido-btn'));
+            const editPartidoForm = document.getElementById('editPartidoForm');
+            const partidoIdInput = document.getElementById('partidoIdInput');
+            const fechaPartidoInput = document.getElementById('fechaPartido');
+            const ubicacionPartidoInput = document.getElementById('ubicacionPartido');
+
+            editPartidoBtns.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const partidoId = btn.dataset.partidoId;
+                    const fecha = btn.dataset.fecha;
+                    const ubicacion = btn.dataset.ubicacion || 'Campo Anfitrión';
+
+                    partidoIdInput.value = partidoId;
+                    fechaPartidoInput.value = fecha;
+                    ubicacionPartidoInput.value = ubicacion;
+                });
+            });
+        })();
+    </script>
+</body>
+
+</html>

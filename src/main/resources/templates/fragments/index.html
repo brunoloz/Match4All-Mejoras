@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html class="h-100" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:replace="~{fragments/head :: header}" />
+    <title>IW: Match4All</title>
+</head>
+
+<body class="d-flex flex-column h-100">
+    <header th:replace="~{fragments/nav.html :: nav}"></header>
+
+    <main class="flex-shrink-0">
+        <div class="container mb-5">
+            <div class="text-center mt-5">
+                <h1 class="display-4"> <img th:src="@{/img/letrero.png}" src="/img/letrero.png" alt="letrero" width="450" height="110"> </h1>
+            </div>
+
+            <hr class="my-4">
+
+            <div class="mt-4">
+                <section class="card shadow-sm" style="border:3px solid var(--brand-blue);">
+                    <div class="card-header bg-light d-flex justify-content-between align-items-center py-3">
+                        <h3 class="h5 mb-0">Próximos Partidos</h3>
+                        <span class="badge bg-secondary text-uppercase" style="font-size: 0.75rem;">Calendario Inminente</span>
+                    </div>
+
+                    <div class="table-responsive" th:if="${not #lists.isEmpty(proximosPartidos)}">
+                        <table class="table table-hover mb-0 align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-3">Fecha y Hora</th>
+                                    <th class="text-center">Enfrentamiento</th>
+                                    <th>Competición</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="partido : ${proximosPartidos}">
+                                    <td class="ps-3">
+                                        <div class="fw-bold" th:text="${#temporals.format(partido.fecha, 'dd MMM yyyy')}">23 Feb, 21:15</div>
+                                        <div class="small text-muted" th:text="${partido.ubicacion}">Campo Nuevo Universitario A</div>
+                                    </td>
+                                    <td class="text-center">
+                                        <a th:href="@{/equipo/{id}(id=${partido.local.id})}" class="fw-bold text-decoration-none text-dark" th:text="${partido.local.nombre}">Equipo A</a>
+                                        <span class="mx-2 text-muted">vs</span>
+                                        <a th:href="@{/equipo/{id}(id=${partido.visitante.id})}" class="fw-bold text-decoration-none text-dark" th:text="${partido.visitante.nombre}">Equipo B</a>
+                                    </td>
+                                    <td>
+                                        <a th:href="@{/competicion/{id}(id=${partido.competicion.id})}" class="text-decoration-none">                                            
+                                            <span class="badge rounded-pill bg-light text-dark border" th:text="${partido.competicion.nombre}">Liga Match4All</span>
+                                        </a>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div th:if="${#lists.isEmpty(proximosPartidos)}" class="card-body text-center py-5 bg-light">
+                        <i class="bi bi-calendar-x display-4 text-muted mb-3 d-block"></i>
+                        <h5 class="fw-bold text-dark">Sin encuentros programados</h5>
+                        <p class="text-muted mb-4">Actualmente no hay partidos pendientes en nuestras competiciones.</p>
+                        <a th:href="@{/listacompeticiones}" class="btn btn-outline-primary shadow-sm" style="border-color: var(--brand-blue); color: var(--brand-blue);">
+                            <i class="bi bi-trophy me-2"></i>Explorar Ligas y Torneos
+                        </a>
+                    </div>
+                    
+                </section>
+            </div>
+
+            <div class="my-5">
+                <section class="row align-items-center g-4 card flex-row p-4 shadow-sm" style="border:3px solid var(--brand-blue);">
+                    <div class="col-md-5 text-center">
+                        <img th:src="@{/img/JugadoresEnfrentadosIW.png}" src="/img/JugadoresEnfrentadosIW.png"
+                             alt="Jugadores Enfrentados IW" class="img-fluid rounded shadow-sm" style="max-width: 400px;">
+                    </div>
+
+                    <div class="col-md-7">
+                        <h2 class="text-dark fw-bold">Sobre Match4All</h2>
+                        <p class="text-secondary lh-lg">
+                            Match4All es una plataforma hecha por y para la diversión de aquellos que quieren vivir sus hobbies de una manera más profesional.
+                            Nuestra aplicación te permitirá crear, modificar o unirte a ligas y campeonatos de fútbol junto a tus amigos o gente más profesional.
+                            Este sistema ha sido diseñado pensando en la simplicidad y la eficiencia, permitiendo que cualquier grupo de amigos o club local pueda organizar sus torneos con un nivel de detalle más incisivo.
+                        </p>
+                    </div>
+                </section>
+            </div>
+
+        </div>
+    </main>
+
+    <th:block th:replace="~{fragments/footer.html :: footer}" />
+</body>
+
+</html>

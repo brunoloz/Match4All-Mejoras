@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html class="h-100" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <th:block th:replace="~{fragments/head :: header}" />
+    <title>IW: Match4All - Central de Competiciones</title>
+</head>
+
+<body class="d-flex flex-column h-100">
+    <header th:replace="~{fragments/nav.html :: nav}"></header>
+
+    <main class="container py-4 flex-shrink-0">
+        <div class="row align-items-end mb-4">
+            <div class="col-md-7">
+                <h1 class="display-5 fw-bold" style="color: var(--brand-blue);" th:text="${competicionSeleccionada.nombre}">Clasificación de Torneos</h1>
+            </div>
+        </div>
+        <hr class="my-4">
+        <div class="row g-3 align-items-start">
+            <div class="col-12 col-xl-8">
+                <div class="d-flex flex-column gap-3">
+                    <div th:if="${competicionSeleccionada.estado.name() == 'FINALIZADA' and not #lists.isEmpty(clasificacion)}" 
+                        class="card shadow-lg border-0 mb-4 text-center" style="background: linear-gradient(135deg, #fff9e6 0%, #ffffff 100%);">
+                                
+                        <div class="card-body py-5">
+                            <img src="/img/trofeo.png" alt="Trofeo" class="mb-3" style="max-width: 150px;">
+                            
+                            <div class="d-flex justify-content-center align-items-center gap-3 mb-3">
+                                <img th:src="@{'/img/equipos/' + ${clasificacion[0].equipo.escudo}}" 
+                                        width="60" height="75"
+                                    onerror="this.src='/img/default-team.png';">
+                                
+                                <h2 class="display-6 fw-bold mb-0" style="color: #b8860b;">¡CAMPEÓN!</h2>
+                            </div>
+
+                            <h3 class="h4">
+                                ¡El <strong th:text="${clasificacion[0].equipo.nombre}">Real Madrid</strong> 
+                                ha sido el campeón de <span th:text="${competicionSeleccionada.nombre}">la Liga</span>!
+                            </h3>
+                        </div>
+                    </div>
+                        <section th:if="${competicionSeleccionada.tipo.name() == 'LIGA' or competicionSeleccionada.tipo.name() == 'ROUND_ROBIN_ARBOL' or competicionSeleccionada.tipo.name() == 'TORNEO'}">
+                            
+                            <div class="card shadow-sm" th:if="${competicionSeleccionada.tipo.name() == 'LIGA' or competicionSeleccionada.tipo.name() == 'ROUND_ROBIN_ARBOL'}">
+                                <div class="card-header d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                                    <h2 class="h5 mb-0" th:text="${competicionSeleccionada.tipo.name() == 'LIGA' ? 'Tabla de Clasificación' : 'Grupos Round Robin'}">Tabla de Clasificación</h2>
+
+                                    <form th:if="${u != null and u.hasRole('ADMIN') and competicionSeleccionada.tipo.name() == 'ROUND_ROBIN_ARBOL'}"
+                                        th:action="@{/competicion/debug-finalizar-round-robin}" method="post" class="m-0">
+                                        <input type="hidden" name="idCompeticion" th:value="${competicionSeleccionada.id}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" title="Finaliza Round Robin y genera el árbol">
+                                            Debug: Cerrar Round Robin
+                                        </button>
+                                    </form>
+                                </div>
+                                <div class="card-body p-0" th:if="${competicionSeleccionada.tipo.name() == 'LIGA'}">
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered mb-0 align-middle fs-5">
+                                            <thead style="background-color: #fcf8e3;">
+                                                <tr>
+                                                    <th style="width: 50px;">#</th>
+                                                    <th>Equipo</th>
+                                                    <th class="text-center">PJ</th>
+                                                    <th class="text-center">PG</th>
+                                                    <th class="text-center">PE</th>
+                                                    <th class="text-center">PP</th>
+                                                    <th class="text-center">GF</th>
+                                                    <th class="text-center">GC</th>
+                                                    <th class="text-center">DG</th>
+                                                    <th class="text-center">PTS</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr th:if="${#lists.isEmpty(clasificacion)}">
+                                                    <td colspan="10" class="text-muted">No hay equipos en la competición</td>
+                                                </tr>
+                                                <tr th:each="fila, iterStat : ${clasificacion}" th:id="'fila-equipo-' + ${fila.equipo.id}">
+                                                    <td th:text="${iterStat.count}">1</td>
+                                                    <td class="celda-eq">
+                                                        <img th:if="${fila.equipo != null}" 
+                                                            th:src="@{'/img/equipos/' + ${fila.equipo.escudo}}"
+                                                            src="/img/default-team.png" 
+                                                            alt="Escudo del equipo" 
+                                                            class="rounded" 
+                                                            width="37" 
+                                                            height="40"
+                                                            onerror="this.src='/img/default-team.png';">
+                                                        <a th:href="@{/equipo/{id}(id=${fila.equipo.id})}"
+                                                            th:text="${fila.equipo.nombre}">Nombre del Equipo </a>
+                                                    </td>
+                                                    <td th:text="${fila.partidos_jugados}" class="celda-pj text-center">0</td>
+                                                    <td th:text="${fila.victorias}" class="celda-pg text-center">0</td>
+                                                    <td th:text="${fila.empates}" class="celda-pe text-center">0</td>
+                                                    <td th:text="${fila.derrotas}" class="celda-pp text-center">0</td>
+                                                    <td th:text="${fila.goles_a_favor}" class="celda-gf text-center">0</td>
+                                                    <td th:text="${fila.goles_en_contra}" class="celda-gc text-center">0</td>
+                                                    <td th:text="${fila.goles_a_favor - fila.goles_en_contra}" class="celda-dg text-center">0</td>
+                                                    <td th:text="${fila.puntos}" class="celda-pts text-center fw-bold bs-black"></td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+
+                                <div class="card-body" th:unless="${competicionSeleccionada.tipo.name() == 'LIGA'}">
+                                    <div th:if="${#maps.isEmpty(partidosRoundRobinPorGrupo)}" class="text-muted rr-empty-state">
+                                        Aun no se han generado partidos de grupos.
+                                    </div>
+
+                                    <div th:each="grupoEntry : ${partidosRoundRobinPorGrupo}" class="rr-group-card mb-4">
+                                        <div class="rr-group-header">
+                                            <h3 class="h6 fw-bold text-uppercase mb-0" th:text="${'Grupo ' + grupoEntry.key}">Grupo A</h3>
+                                            <span class="rr-group-count" th:text="${#lists.size(equiposRoundRobinPorGrupo[grupoEntry.key])} + ' equipos'">4 equipos</span>
+                                        </div>
+
+                                        <div class="table-responsive rr-matrix-wrap">
+                                            <table class="table table-sm table-bordered align-middle mb-0 rr-matrix-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th class="rr-axis rr-axis-corner">Equipo</th>
+                                                        <th th:each="teamCol : ${equiposRoundRobinPorGrupo[grupoEntry.key]}" class="rr-axis-col"
+                                                            th:text="${teamCol.nombre}">Equipo X</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    <tr th:each="teamRow, rowStat : ${equiposRoundRobinPorGrupo[grupoEntry.key]}">
+                                                        <th class="rr-axis-row" th:text="${teamRow.nombre}">Equipo Y</th>
+
+                                                        <td th:each="teamCol, colStat : ${equiposRoundRobinPorGrupo[grupoEntry.key]}"
+                                                            th:classappend="${colStat.index == rowStat.index ? ' rr-cell-diagonal' : (colStat.index < rowStat.index ? ' rr-cell-blocked' : ' rr-cell-playable')}">
+
+                                                            <th:block th:if="${colStat.index > rowStat.index}"
+                                                                th:with="partido=${matrizRoundRobinPorGrupo[grupoEntry.key][teamRow.id][teamCol.id]}">
+
+                                                                <div th:if="${partido != null}" class="rr-cell-content">
+                                                                    <span class="rr-cell-fixture" th:text="${partido.local.nombre + ' vs ' + partido.visitante.nombre}">A vs B</span>
+                                                                    <span class="rr-cell-date" th:text="${#temporals.format(partido.fecha, 'dd/MM')}">01/01</span>
+                                                                    <span class="rr-status"
+                                                                        th:classappend="${partido.estado == 'PENDIENTE' ? ' rr-status-pending' : ' rr-status-final'}"
+                                                                        th:text="${partido.estado == 'PENDIENTE' ? 'Pendiente' : partido.estado}">Pendiente</span>
+                                                                </div>
+
+                                                                <span th:if="${partido == null}" class="rr-cell-empty">-</span>
+                                                            </th:block>
+                                                        </td>
+                                                    </tr>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section th:if="${(competicionSeleccionada.tipo.name() == 'TORNEO' or competicionSeleccionada.tipo.name() == 'ROUND_ROBIN_ARBOL') and not #maps.isEmpty(bracketPartidosPorFase)}">
+                            <div class="card shadow-sm">
+                                <div class="card-header">
+                                    <h2 class="h5 mb-0">Fase de Arbol</h2>
+                                </div>
+                                <div class="card-body">
+                                    <div class="competition-bracket">
+                                        <section th:each="faseEntry : ${bracketPartidosPorFase}">
+                                            <h3 class="bracket-round-title" th:text="${faseEntry.key}">Round 1</h3>
+                                            <ol class="bracket-round-list">
+                                                <li th:each="partido : ${faseEntry.value}">
+                                                    <div class="bracket-match">
+                                                        <a th:if="${partido.local != null}" th:href="@{/equipo/{id}(id=${partido.local.id})}" th:text="${partido.local.nombre}">Equipo 1</a>
+                                                        <span th:unless="${partido.local != null}" class="text-muted">Por definir</span>
+
+                                                        <a th:if="${partido.visitante != null}" th:href="@{/equipo/{id}(id=${partido.visitante.id})}" th:text="${partido.visitante.nombre}">Equipo 2</a>
+                                                        <span th:unless="${partido.visitante != null}" class="text-muted">Por definir</span>
+
+                                                        <span th:if="${partido.estado == 'PENDIENTE'}" th:text="${'Fecha: ' + #temporals.format(partido.fecha, 'dd/MM/yyyy')}">Fecha: 01/01/2026</span>
+                                                        <span th:unless="${partido.estado == 'PENDIENTE'}" th:text="${partido.estado}">FINALIZADO</span>
+
+                                                        <div th:if="${partido.estado.name() == 'FINALIZADO' and actasPorPartido[partido.id] != null}" class="mt-2 text-center">
+                                                            <span class="badge bg-dark-subtle text-dark border"
+                                                                th:text="${'Resultado: ' + actasPorPartido[partido.id].goles_local + ' - ' + actasPorPartido[partido.id].goles_visitante}">Resultado: 2 - 1</span>
+
+                                                            <div class="fw-bold mt-2 text-success"
+                                                                th:text="${actasPorPartido[partido.id].goles_local > actasPorPartido[partido.id].goles_visitante ? 'Ganador: ' + partido.local.nombre : (actasPorPartido[partido.id].goles_visitante > actasPorPartido[partido.id].goles_local ? 'Ganador: ' + partido.visitante.nombre : 'Ganador: Empate')}">
+                                                                Ganador: Equipo
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </li>
+                                            </ol>
+                                        </section>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section>
+                            <div class="card shadow-sm">
+                                <div class="card-header">
+                                    <h2 class="h5 mb-0" th:text="${competicionSeleccionada.tipo.name() == 'ROUND_ROBIN_ARBOL' ? 'Partidos Round Robin' : 'Partidos'}">Partidos</h2>
+                                </div> 
+                                <div class="card-body">
+                                    <div class="overflow-auto" style="max-height: calc(700px - 56px);   overflow-y: auto;">
+                                        <th:block th:with="partidosVista=${competicionSeleccionada.tipo.name() == 'ROUND_ROBIN_ARBOL' ? partidosRoundRobin : partidos}">
+                                            <div th:if="${#lists.isEmpty(partidosVista)}" class="text-muted">Aún no se ha generado el calendario de partidos</div>
+                                            <th:block th:each="partido, iterStat : ${partidosVista}">
+                                                <div th:if="${iterStat.first or partido.fase != partidosVista[iterStat.index - 1].fase}"
+                                                        class="card-header text-white text-center py-2 mt-4" style="background-color: var(--brand-blue);">
+                                                    <h5 class="mb-0 fw-bold text-uppercase" th:text="${partido.fase}">JORNADA X</h5>
+                                                </div>
+                                                <div class="mb-4">
+                                                    <div class="card shadow-sm h-100 border-0">
+                                                        <a th:href="@{/partido/{id}(id=${partido.id})}" class="d-block fw-bold text-decoration-none">
+                                                        <div class="list-group list-group-flush" style="border: 1px solid var(--brand-blue)">
+                                                            <div class="list-group-item py-3">
+                                                                <div class="row mt-1">
+                                                                    <div class="col-12 text-center text-muted" style="font-size: 1rem;">
+                                                                        <span th:text="${partido.ubicacion}">Estadio</span>
+                                                                    </div>
+                                                                </div>
+                                                                <div class="row mt-1 mx-auto" style="max-width: 200px">
+                                                                    <div th:if="${partido.estado.name() == 'PENDIENTE'}" class="badge bg-light text-dark border p-2 w-100" style="font-size: 0.85rem;">
+                                                                        <span th:text="${#temporals.format(partido.fecha, 'dd/MM/yyyy')}">12/09/2020</span>
+                                                                    </div>
+                                                                    <div th:if="${partido.estado.name() == 'EN_CURSO'}" class="badge bg-success text-white border p-2 w-100" style="font-size: 0.85rem;">
+                                                                        <span th:text="${partido.estado}">EN_CURSO</span>
+                                                                    </div>                                                        
+                                                                    <div th:if="${partido.estado.name() == 'FINALIZADO'}" class="badge bg-danger text-white border p-2 w-100" style="font-size: 0.85rem;">
+                                                                        <span th:text="${partido.estado}">FINALIZADO</span>
+                                                                    </div>
+                                                                </div> 
+                                                                <br>                                               
+                                                                <div class="d-flex align-items-center justify-content-center gap-3">
+                                                                    <div class="d-flex align-items-center gap-1">
+                                                                        <img th:if="${partido.local != null}" 
+                                                                            th:src="@{'/img/equipos/' + ${partido.local.escudo}}"
+                                                                            src="/img/default-team.png" 
+                                                                            alt="Escudo del equipo" 
+                                                                            class="rounded" 
+                                                                            width="28" 
+                                                                            height="32"
+                                                                            onerror="this.src='/img/default-team.png';">
+                                                                        <span th:text="${partido.local.nombre}" style="font-size: 0.8rem;">Local</span>
+                                                                    </div>
+                                                                    <span style="font-size: 0.85rem;"><strong>VS</strong></span>
+                                                                    <div class="d-flex align-items-center gap-1">                                                        
+                                                                        <span th:text="${partido.visitante.nombre}" style="font-size: 0.8rem;">Visitante</span>
+                                                                            <img th:if="${partido.visitante != null}" 
+                                                                            th:src="@{'/img/equipos/' + ${partido.visitante.escudo}}"
+                                                                            src="/img/default-team.png" 
+                                                                            alt="Escudo del equipo" 
+                                                                            class="rounded" 
+                                                                            width="28" 
+                                                                            height="32"
+                                                                            onerror="this.src='/img/default-team.png';">
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            </th:block>
+                                        </th:block>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                </div>
+            </div>
+        <div class="col-12 col-xl-4">
+            <section>
+                <div class="card shadow-sm">
+                    <div class="card-header">
+                        <h3 class="h6 mb-0"><i class="bi bi-bar-chart-fill me-2"></i>Estadísticas del Torneo</h3>
+                    </div>
+                    <div class="card-body overflow-auto" style="max-height: calc(700px - 56px); overflow-y: auto;">
+                        <div class="row g-4">
+                            
+                            <div class="col-12">
+                                <div class="card shadow-sm h-100 border-0" style="border-left: 4px solid #198754 !important;">
+                                    <div class="card-header bg-white border-bottom py-2 fw-bold"><i class="bi bi-trophy text-success me-2"></i>Máximos Goleadores</div>
+                                    <div class="list-group list-group-flush">
+                                        <div class="list-group-item text-muted text-center py-3" th:if="${#lists.isEmpty(topGoleadores)}">Aún no hay goles registrados</div>
+                                        <div class="list-group-item d-flex align-items-center py-2" th:each="stat : ${topGoleadores}">
+                                            <img th:src="@{'/img/' + ${stat[0].avatar}}" class="rounded-circle border" style="width: 45px; height: 45px; object-fit: cover;" onerror="this.src='/img/default-avatar.png';">
+                                            <div class="ms-3 flex-grow-1">
+                                                <h6 class="mb-0 fw-bold" th:text="${stat[0].firstName + ' ' + stat[0].lastName}">Jugador</h6>
+                                                <small class="text-muted" th:text="${stat[0].equipo != null ? stat[0].equipo.nombre : 'Sin equipo'}">Equipo</small>
+                                            </div>
+                                            <div class="text-end">
+                                                <span class="fs-5 fw-bold text-success" th:text="${stat[1]}">0</span><br>
+                                                <small class="text-muted" style="font-size: 0.7rem;">GOLES</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="card shadow-sm h-100 border-0" style="border-left: 4px solid #0d6efd !important;">
+                                    <div class="card-header bg-white border-bottom py-2 fw-bold"><i class="bi bi-star text-primary me-2"></i>Máximos Asistentes</div>
+                                    <div class="list-group list-group-flush">
+                                        <div class="list-group-item text-muted text-center py-3" th:if="${#lists.isEmpty(topAsistentes)}">Aún no hay asistencias</div>
+                                        <div class="list-group-item d-flex align-items-center py-2" th:each="stat : ${topAsistentes}">
+                                            <img th:src="@{'/img/' + ${stat[0].avatar}}" class="rounded-circle border" style="width: 45px; height: 45px; object-fit: cover;" onerror="this.src='/img/default-avatar.png';">
+                                            <div class="ms-3 flex-grow-1">
+                                                <h6 class="mb-0 fw-bold" th:text="${stat[0].firstName + ' ' + stat[0].lastName}">Jugador</h6>
+                                                <small class="text-muted" th:text="${stat[0].equipo != null ? stat[0].equipo.nombre : 'Sin equipo'}">Equipo</small>
+                                            </div>
+                                            <div class="text-end">
+                                                <span class="fs-5 fw-bold text-primary" th:text="${stat[1]}">0</span><br>
+                                                <small class="text-muted" style="font-size: 0.7rem;">ASIST.</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="card shadow-sm h-100 border-0" style="border-left: 4px solid #ffc107 !important;">
+                                    <div class="card-header bg-white border-bottom py-2 fw-bold"><i class="bi bi-file-fill text-warning me-2"></i>Más Amarillas</div>
+                                    <div class="list-group list-group-flush">
+                                        <div class="list-group-item text-muted text-center py-3" th:if="${#lists.isEmpty(topAmarillas)}">Aún no hay amonestados</div>
+                                        <div class="list-group-item d-flex align-items-center py-2" th:each="stat : ${topAmarillas}">
+                                            <img th:src="@{'/img/' + ${stat[0].avatar}}" class="rounded-circle border" style="width: 45px; height: 45px; object-fit: cover;" onerror="this.src='/img/default-avatar.png';">
+                                            <div class="ms-3 flex-grow-1">
+                                                <h6 class="mb-0 fw-bold" th:text="${stat[0].firstName + ' ' + stat[0].lastName}">Jugador</h6>
+                                                <small class="text-muted" th:text="${stat[0].equipo != null ? stat[0].equipo.nombre : 'Sin equipo'}">Equipo</small>
+                                            </div>
+                                            <div class="text-end">
+                                                <span class="fs-5 fw-bold text-warning" th:text="${stat[1]}">0</span><br>
+                                                <small class="text-muted" style="font-size: 0.7rem;">AMAR.</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-12">
+                                <div class="card shadow-sm h-100 border-0" style="border-left: 4px solid #dc3545 !important;">
+                                    <div class="card-header bg-white border-bottom py-2 fw-bold"><i class="bi bi-file-fill text-danger me-2"></i>Más Rojas</div>
+                                    <div class="list-group list-group-flush">
+                                        <div class="list-group-item text-muted text-center py-3" th:if="${#lists.isEmpty(topRojas)}">Aún no hay expulsados</div>
+                                        <div class="list-group-item d-flex align-items-center py-2" th:each="stat : ${topRojas}">
+                                            <img th:src="@{'/img/' + ${stat[0].avatar}}" class="rounded-circle border" style="width: 45px; height: 45px; object-fit: cover;" onerror="this.src='/img/default-avatar.png';">
+                                            <div class="ms-3 flex-grow-1">
+                                                <h6 class="mb-0 fw-bold" th:text="${stat[0].firstName + ' ' + stat[0].lastName}">Jugador</h6>
+                                                <small class="text-muted" th:text="${stat[0].equipo != null ? stat[0].equipo.nombre : 'Sin equipo'}">Equipo</small>
+                                            </div>
+                                            <div class="text-end">
+                                                <span class="fs-5 fw-bold text-danger" th:text="${stat[1]}">0</span><br>
+                                                <small class="text-muted" style="font-size: 0.7rem;">ROJAS</small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </section>
+            </div>
+        </div>
+    </main>
+
+    <th:block th:replace="~{fragments/footer.html :: footer}" />
+
+    <script th:inline="javascript">
+
+        if (typeof ws !== 'undefined') {
+
+            const id_competicion = /*[[${competicionSeleccionada.id}]]*/ 0;
+            const topic = `/topic/competicion/${id_competicion}`;
+            const oldReceive = ws.receive;
+
+            const subscribeToTopic = () => {
+                if (ws.stompClient && ws.connected) {
+                    ws.subscribe(topic);
+                    return true;
+                }
+                return false;
+            };
+
+            if (!subscribeToTopic()) {
+                const subscribeRetry = setInterval(() => {
+                    if (subscribeToTopic()) {
+                        clearInterval(subscribeRetry);
+                    }
+                }, 300);
+            }
+
+            ws.receive = (data) => {
+                try {
+                    if (data.tipo === "UPDATE_ESTADISTICAS") {
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 500);
+                    }
+
+                    if((data.tipo == "INICIO_PARTIDO" || data.tipo == "FIN_PARTIDO")){
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 100);
+                    }
+
+                    if (data.tipo === "UPDATE_CLASIFICACION") {
+                        
+                        const actualizarFila = (equipoId, pj, pts, gf, gc, pg, pe, pp) => {
+                            let fila = document.getElementById("fila-equipo-" + equipoId);
+                            if (fila) {
+                                let celdaEQ = fila.querySelector(".celda-eq")
+                                let celdaPJ = fila.querySelector(".celda-pj");
+                                let celdaPTS = fila.querySelector(".celda-pts");
+                                let celdaGF = fila.querySelector(".celda-gf");
+                                let celdaGC = fila.querySelector(".celda-gc");
+                                let celdaDG = fila.querySelector(".celda-dg");
+                                let celdaPG = fila.querySelector(".celda-pg");
+                                let celdaPE = fila.querySelector(".celda-pe");
+                                let celdaPP = fila.querySelector(".celda-pp");
+
+                                if (celdaEQ && celdaPJ && celdaPTS && celdaGF && celdaGC && celdaDG && celdaPG && celdaPE && celdaPP) {
+
+                                    celdaPJ.innerText = pj;
+                                    celdaPTS.innerText = pts;
+                                    celdaGF.innerText = gf;
+                                    celdaGC.innerText = gc;
+                                    celdaDG.innerText = gf - gc;
+                                    celdaPG.innerText = pg;
+                                    celdaPE.innerText = pe;
+                                    celdaPP.innerText = pp;
+                                    
+                                    celdaEQ.style.backgroundColor = "#d4edda";
+                                    celdaPJ.style.backgroundColor = "#d4edda";
+                                    setTimeout(() => celdaPJ.style.backgroundColor = "", 2000);
+                                    celdaPTS.style.backgroundColor = "#d4edda";
+                                    setTimeout(() => celdaPTS.style.backgroundColor = "", 2000);
+                                    celdaGF.style.backgroundColor = "#d4edda";
+                                    setTimeout(() => celdaGF.style.backgroundColor = "", 2000);
+                                    celdaGC.style.backgroundColor = "#d4edda";
+                                    setTimeout(() => celdaGC.style.backgroundColor = "", 2000);
+                                    celdaDG.style.backgroundColor = "#d4edda";
+                                    setTimeout(() => celdaDG.style.backgroundColor = "", 2000);
+                                    celdaPG.style.backgroundColor = "#d4edda";
+                                    setTimeout(() => celdaPG.style.backgroundColor = "", 2000);
+                                    celdaPE.style.backgroundColor = "#d4edda";
+                                    setTimeout(() => celdaPE.style.backgroundColor = "", 2000);
+                                    celdaPP.style.backgroundColor = "#d4edda";
+                                    setTimeout(() => celdaPP.style.backgroundColor = "", 2000); 
+
+                                }
+                            }
+                        }
+
+                        actualizarFila(data.id_local, data.pj_local, data.pts_local, data.gf_local, data.gc_local, data.pg_local, data.pe_local, data.pp_local);
+                        actualizarFila(data.id_visitante, data.pj_visitante, data.pts_visitante, data.gf_visitante, data.gc_visitante, data.pg_visitante, data.pe_visitante, data.pp_visitante);
+
+                    }
+                    
+                    
+                } catch (e) {
+                    console.error("Error procesando mensaje websocket", e);
+                    if (typeof oldReceive === 'function') {
+                        oldReceive(data);
+                    }
+                }
+            };
+        }
+
+    </script>
+
+
+</body>
+
+</html>
